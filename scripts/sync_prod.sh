@@ -170,5 +170,5 @@ PY
 
 info ""
 info "Done. Local DB '${LOCAL_DB}' now holds sanitized production data."
-info "Log in at http://localhost:8000/admin/ as '${DEV_SUPERUSER}' / '${DEV_PASSWORD}'."
+info "Log in at http://localhost:${DEV_PORT:-3547}/admin/ as '${DEV_SUPERUSER}' / '${DEV_PASSWORD}'."
 warn "Media files were not synced — image/video thumbnails will be broken locally."

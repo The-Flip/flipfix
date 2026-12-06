@@ -37,11 +37,11 @@ make superuser      # Empty system, just your admin account
 This is the main thing you need to run.
 
 ```bash
-make runserver  # or: python manage.py runserver
+make runserver  # port 3547 ("FLIP" on a phone keypad); override with DEV_PORT=8001
 ```
 
-- Main site: http://localhost:8000/
-- Admin panel: http://localhost:8000/admin/
+- Main site: http://localhost:3547/
+- Admin panel: http://localhost:3547/admin/
 
 ### Background Worker
 

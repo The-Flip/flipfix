@@ -6,6 +6,12 @@ MYPY      ?= $(shell test -x .venv/bin/mypy && echo .venv/bin/mypy || echo pytho
 DJLINT    ?= $(shell test -x .venv/bin/djlint && echo .venv/bin/djlint || echo djlint)
 PRECOMMIT ?= $(shell test -x .venv/bin/pre-commit && echo .venv/bin/pre-commit || echo pre-commit)
 
+# Dev server port: 3547 spells FLIP on a phone keypad. Not Django's default 8000,
+# so another project's dev server can't silently answer for Flipfix. Override with
+# e.g. make runserver DEV_PORT=8001. Exported so scripts (sync-prod) can report it.
+DEV_PORT  ?= 3547
+export DEV_PORT
+
 .PHONY: help
 help:
 	@echo "Django project Makefile commands:"
@@ -14,7 +20,7 @@ help:
 	@echo "  make bootstrap      - Install everything needed for development"
 	@echo ""
 	@echo "Development:"
-	@echo "  make runserver      - Start development web server"
+	@echo "  make runserver      - Start development web server (port $(DEV_PORT))"
 	@echo "  make runq           - Start development queue worker"
 	@echo "  make runbot         - Start Discord bot"
 	@echo "  make shell          - Start Django shell"
@@ -82,8 +88,10 @@ eval-discord-bot-llm:
 
 .PHONY: runserver
 runserver:
-	@pkill -f "manage.py runserver" 2>/dev/null || true
-	$(PYTHON) manage.py runserver
+	@# Restart a stale server on this port. [r] stops the pattern matching this
+	@# recipe's own shell, which would otherwise kill make itself.
+	@pkill -f "manage.py [r]unserver $(DEV_PORT)" 2>/dev/null || true
+	$(PYTHON) manage.py runserver $(DEV_PORT)
 
 .PHONY: migrate
 migrate:
