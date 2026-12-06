@@ -189,19 +189,26 @@ else
 fi
 
 # --- Local Postgres ---
-# Dev uses SQLite unless DATABASE_URL opts into Postgres. If it points at a local
-# server, that's the docker compose `db` service: start it and wait until it's
-# healthy, or migrations below fail with "connection refused".
+# Dev uses SQLite unless DATABASE_URL opts into Postgres. If Django is configured
+# for a Postgres on this machine, that's the docker compose `db` service: start it
+# and wait until it's healthy, or the migrations below fail with "connection
+# refused". Ask Django for its effective database rather than parsing
+# DATABASE_URL here, so env-vs-.env precedence and URL parsing match exactly.
 
-DATABASE_URL_VALUE="${DATABASE_URL:-$(sed -n 's/^DATABASE_URL=//p' .env | tr -d "\"'")}"
+DB_ENGINE_AND_HOST="$(DJANGO_SETTINGS_MODULE=flipfix.settings.dev "$VENV_DIR/bin/python" -c '
+from django.conf import settings
+db = settings.DATABASES["default"]
+print(db["ENGINE"], db.get("HOST") or "")
+' 2>/dev/null || true)"
+read -r DB_ENGINE DB_HOST <<< "$DB_ENGINE_AND_HOST"
 
-if [[ "$DATABASE_URL_VALUE" =~ @(localhost|127\.0\.0\.1): ]]; then
-  if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
-    info "DATABASE_URL points at local Postgres; starting it (make db-up)..."
-    docker compose up -d --wait db
-  else
-    fail "DATABASE_URL in .env points at local Postgres, but Docker isn't available. Start Docker, or comment out DATABASE_URL in .env to use SQLite."
+if [[ "${DB_ENGINE:-}" == *postgresql* && "${DB_HOST:-}" =~ ^(localhost|127\.0\.0\.1|::1)$ ]]; then
+  DOCKER_HELP="Start Docker, or comment out DATABASE_URL in .env to use SQLite."
+  if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
+    fail "DATABASE_URL points at local Postgres, but Docker isn't available. $DOCKER_HELP"
   fi
+  info "DATABASE_URL points at local Postgres; starting it (make db-up)..."
+  docker compose up -d --wait db || fail "Couldn't start the local Postgres container (see above). $DOCKER_HELP"
 fi
 
 # --- Database migrations ---
