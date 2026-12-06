@@ -77,6 +77,17 @@ See [`Auth.md`](Auth.md) for the invitation workflow.
 
 A model of pinball machine (e.g., "Star Trek", "Godzilla").
 
+Several facts are stored as optional overrides with a derived fallback, so
+data entry is only needed for exceptions:
+
+- `era` (`Era`: PM / EM / SS) may be blank; `effective_era` infers it from
+  `year`.
+- `powered` (nullable boolean) records whether the game needs mains power, e.g.
+  for [Juice](https://github.com/The-Flip/juice) outlet planning. `null` means
+  "follow the era": `effective_powered` is `False` for pure-mechanical games and
+  `True` otherwise, including when the era is unknown (unpowered games are
+  rare). Read `effective_powered`, not `powered`.
+
 ### Machine Instance ([`MachineInstance`](../flipfix/apps/catalog/models.py))
 
 A specific physical machine in the museum (e.g., "Star Trek #2"). Its

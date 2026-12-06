@@ -139,6 +139,30 @@ class MachineListApiResponseTests(TestCase):
         self.assertEqual(m["pinside_rating"], 8.9)
         self.assertIsInstance(m["pinside_rating"], float)
 
+    def test_model_powered_uses_era_default(self):
+        """`powered` is the effective value: derived from era when not overridden."""
+        model = create_machine_model(name="Old Timer", era=MachineModel.Era.PM)
+        create_machine(model=model, name="Old Timer")
+
+        m = self._get().json()["machines"][0]["model"]
+        self.assertIs(m["powered"], False)
+
+    def test_model_powered_defaults_true(self):
+        """Most games need power: a non-PM era serializes as a JSON true."""
+        model = create_machine_model(name="Modern", era=MachineModel.Era.SS)
+        create_machine(model=model, name="Modern")
+
+        m = self._get().json()["machines"][0]["model"]
+        self.assertIs(m["powered"], True)
+
+    def test_model_powered_uses_override(self):
+        """An explicit override wins over the era default."""
+        model = create_machine_model(name="Lit PM", era=MachineModel.Era.PM, powered=True)
+        create_machine(model=model, name="Lit PM")
+
+        m = self._get().json()["machines"][0]["model"]
+        self.assertIs(m["powered"], True)
+
     def test_null_model_fields_serialize_as_null(self):
         """Absent optional model fields serialize as null (not omitted)."""
         model = create_machine_model(pinside_rating=None, ipdb_id=None)

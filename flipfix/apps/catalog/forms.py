@@ -50,7 +50,10 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
             "Basic Information",
             ["name", "manufacturer", "month", "year", "production_quantity", "factory_address"],
         ),
-        ("Technical Specifications", ["era", "system", "scoring", "flipper_count"]),
+        (
+            "Technical Specifications",
+            ["era", "powered", "system", "scoring", "flipper_count"],
+        ),
         ("Credits", ["design_credit", "concept_and_design_credit", "art_credit", "sound_credit"]),
         (
             "Community",
@@ -70,6 +73,7 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
             "month",
             "year",
             "era",
+            "powered",
             "system",
             "scoring",
             "flipper_count",
@@ -127,6 +131,25 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
                 }
             ),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._label_powered_choices()
+
+    def _label_powered_choices(self) -> None:
+        """Spell out the tri-state ``powered`` override, including what the era default is.
+
+        Django's ``NullBooleanSelect`` labels the choices Unknown/Yes/No, but
+        "unknown" here means "follow the era", not "we don't know". The default
+        shown is for the saved era; an unsaved era change isn't reflected
+        until the form is submitted.
+        """
+        default = "powered" if self.instance.era_powered_default else "not powered"
+        self.fields["powered"].widget.choices = [
+            ("unknown", f"Based on era ({default})"),
+            ("true", "Powered"),
+            ("false", "Not powered"),
+        ]
 
 
 class MachineCreateModelExistsForm(StyledFormMixin, forms.Form):

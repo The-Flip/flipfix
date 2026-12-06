@@ -29,11 +29,16 @@ class LocationAdmin(admin.ModelAdmin):
 
 @admin.register(MachineModel)
 class MachineModelAdmin(SimpleHistoryAdmin):
-    list_display = ("name", "manufacturer", "year", "era")
+    list_display = ("name", "manufacturer", "year", "era", "effective_powered")
     search_fields = ("name", "slug", "manufacturer", "ipdb_id")
-    list_filter = ("era", "manufacturer")
+    list_filter = ("era", "powered", "manufacturer")
     prepopulated_fields = {"slug": ("name",)}
     readonly_fields = ("sort_name", "created_by", "updated_by")
+
+    @admin.display(boolean=True, description="Powered")
+    def effective_powered(self, obj: MachineModel) -> bool:
+        # The raw field is null when following the era; show the resolved answer.
+        return obj.effective_powered
 
 
 class OwnerDocumentInline(admin.TabularInline):

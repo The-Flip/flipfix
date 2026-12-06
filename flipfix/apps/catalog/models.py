@@ -94,6 +94,14 @@ class MachineModel(TimeStampedMixin):
     era = models.CharField(
         max_length=2, choices=Era.choices, blank=True, help_text="Technology era of the machine"
     )
+    powered = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text=(
+            "Whether the game needs mains power. Leave it based on era unless this game "
+            "is an exception."
+        ),
+    )
     system = models.CharField(
         max_length=100, blank=True, help_text="Electronic system type (e.g., WPC-95, System 11)"
     )
@@ -195,6 +203,22 @@ class MachineModel(TimeStampedMixin):
     def effective_era(self) -> str:
         """Stored era, or one inferred from the year when era is blank."""
         return self.era or MachineModel.era_for_year(self.year)
+
+    @property
+    def era_powered_default(self) -> bool:
+        """Whether a game of this era needs power, ignoring any override.
+
+        Only pure-mechanical games run without power. An unknown era is
+        assumed powered, since unpowered games are rare.
+        """
+        return self.effective_era != MachineModel.Era.PM
+
+    @property
+    def effective_powered(self) -> bool:
+        """Stored ``powered`` override, or the era default when it's unset."""
+        if self.powered is not None:
+            return self.powered
+        return self.era_powered_default
 
     def get_admin_history_url(self) -> str:
         """Return URL to this model's Django admin change history."""
