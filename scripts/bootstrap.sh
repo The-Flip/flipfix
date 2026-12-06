@@ -14,7 +14,8 @@
 #   6. Installs pre-commit hooks
 #   7. Creates required directories
 #   8. Sets up .env from .env.example if not present
-#   9. Runs database migrations
+#   9. Starts the local Postgres container, if .env's DATABASE_URL points at it
+#  10. Runs database migrations
 
 set -euo pipefail
 
@@ -185,6 +186,22 @@ env.write_text(env.read_text().replace('SECRET_KEY=change-me', \"SECRET_KEY='\" 
   info ".env created with generated SECRET_KEY."
 else
   info ".env already exists."
+fi
+
+# --- Local Postgres ---
+# Dev uses SQLite unless DATABASE_URL opts into Postgres. If it points at a local
+# server, that's the docker compose `db` service: start it and wait until it's
+# healthy, or migrations below fail with "connection refused".
+
+DATABASE_URL_VALUE="${DATABASE_URL:-$(sed -n 's/^DATABASE_URL=//p' .env | tr -d "\"'")}"
+
+if [[ "$DATABASE_URL_VALUE" =~ @(localhost|127\.0\.0\.1): ]]; then
+  if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+    info "DATABASE_URL points at local Postgres; starting it (make db-up)..."
+    docker compose up -d --wait db
+  else
+    fail "DATABASE_URL in .env points at local Postgres, but Docker isn't available. Start Docker, or comment out DATABASE_URL in .env to use SQLite."
+  fi
 fi
 
 # --- Database migrations ---

@@ -121,7 +121,7 @@ pull-sample-machines:
 
 .PHONY: db-up
 db-up:
-	docker compose up -d db
+	docker compose up -d --wait db
 
 .PHONY: db-down
 db-down:
