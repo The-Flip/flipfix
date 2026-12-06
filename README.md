@@ -20,7 +20,7 @@ cd flipfix
 make bootstrap
 ```
 
-Bootstrap checks your Python version, installs system dependencies, creates a venv, installs packages, sets up `.env`, and runs migrations. It's idempotent — safe to run again.
+Bootstrap checks your Python version, installs system dependencies, creates a venv, installs packages, sets up `.env`, starts the local Postgres container if `.env` opts into it, and runs migrations. It's idempotent — safe to run again.
 
 Then create some data to work with:
 

@@ -108,7 +108,7 @@ New contributors — clone the repo and run:
 make bootstrap
 ```
 
-This checks your Python version (3.13+ required), installs system dependencies, creates a venv, installs packages, sets up pre-commit hooks, configures `.env`, and runs migrations. After that, `make runserver` starts the dev server.
+This checks your Python version (3.13+ required), installs system dependencies, creates a venv, installs packages, sets up pre-commit hooks, configures `.env`, starts the local Postgres container if `.env` opts into it, and runs migrations. After that, `make runserver` starts the dev server.
 
 ## Development Commands
 
