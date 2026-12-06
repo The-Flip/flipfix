@@ -1,6 +1,7 @@
 """Tests for image processing utilities."""
 
 from io import BytesIO
+from unittest import skipUnless
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, tag
@@ -180,6 +181,21 @@ class ResizeImageFileTests(TestCase):
         # Should not raise, should return the file (unchanged since it's not valid HEIC)
         result = resize_image_file(uploaded)
         self.assertIs(result, uploaded)
+
+    @skipUnless("HEIF" in Image.SAVE, "pillow-heif not installed (optional native dependency)")
+    def test_real_heic_is_decoded_and_converted_to_jpeg(self):
+        """A genuine HEIC photo decodes via pillow-heif, is resized and becomes a JPEG."""
+        heic = create_test_image(MAX_IMAGE_DIMENSION + 400, 300, format="HEIF")
+        uploaded = SimpleUploadedFile("photo.heic", heic, content_type="image/heic")
+
+        result = resize_image_file(uploaded)
+
+        self.assertEqual(result.content_type, "image/jpeg")
+        self.assertTrue(result.name.endswith(".jpg"))
+        result.seek(0)
+        img = Image.open(result)
+        self.assertEqual(img.format, "JPEG")
+        self.assertEqual(max(img.size), MAX_IMAGE_DIMENSION)
 
     def test_max_dimension_none_skips_resize_but_converts_format(self):
         """Passing max_dimension=None skips resizing but still converts format."""
