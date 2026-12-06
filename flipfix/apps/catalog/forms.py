@@ -50,7 +50,10 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
             "Basic Information",
             ["name", "manufacturer", "month", "year", "production_quantity", "factory_address"],
         ),
-        ("Technical Specifications", ["era", "system", "scoring", "flipper_count"]),
+        (
+            "Technical Specifications",
+            ["era", "powered", "system", "scoring", "flipper_count"],
+        ),
         ("Credits", ["design_credit", "concept_and_design_credit", "art_credit", "sound_credit"]),
         (
             "Community",
@@ -70,6 +73,7 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
             "month",
             "year",
             "era",
+            "powered",
             "system",
             "scoring",
             "flipper_count",
@@ -127,6 +131,34 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
                 }
             ),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._label_powered_choices(self.instance)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        # A re-rendered invalid form should describe the era just submitted, not
+        # the saved one. Fields that failed validation fall back to saved values.
+        submitted = MachineModel(
+            era=cleaned_data.get("era", self.instance.era),
+            year=cleaned_data.get("year", self.instance.year),
+        )
+        self._label_powered_choices(submitted)
+        return cleaned_data
+
+    def _label_powered_choices(self, model: MachineModel) -> None:
+        """Spell out the tri-state ``powered`` override, including what ``model``'s era default is.
+
+        Django's ``NullBooleanSelect`` labels the choices Unknown/Yes/No, but
+        "unknown" here means "follow the era", not "we don't know".
+        """
+        era_default = "powered" if model.era_powered_default else "not powered"
+        self.fields["powered"].widget.choices = [
+            ("unknown", f"Based on era ({era_default})"),
+            ("true", "Powered"),
+            ("false", "Not powered"),
+        ]
 
 
 class MachineCreateModelExistsForm(StyledFormMixin, forms.Form):

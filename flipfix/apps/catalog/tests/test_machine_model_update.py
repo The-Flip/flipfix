@@ -3,6 +3,7 @@
 from django.test import TestCase, tag
 from django.urls import reverse
 
+from flipfix.apps.catalog.models import MachineModel
 from flipfix.apps.core.test_utils import (
     SuppressRequestLogsMixin,
     create_machine,
@@ -47,6 +48,37 @@ class MachineModelUpdateViewTests(SuppressRequestLogsMixin, TestCase):
         self.model.refresh_from_db()
         self.assertEqual(self.model.name, "Updated Model Name")
         self.assertEqual(self.model.manufacturer, "Bally")
+
+    def test_powered_override_round_trips(self):
+        """Each powered option saves: era default (None), powered, not powered."""
+        self.client.force_login(self.maintainer_user)
+        for submitted, expected in [("true", True), ("false", False), ("unknown", None)]:
+            with self.subTest(submitted=submitted):
+                response = self.client.post(
+                    self.url, {"name": self.model.name, "powered": submitted}
+                )
+                self.assertEqual(response.status_code, 302)
+                self.model.refresh_from_db()
+                self.assertIs(self.model.powered, expected)
+
+    def test_powered_default_choice_shows_era_default(self):
+        """The "based on era" choice tells the editor what the default resolves to."""
+        self.model.era = MachineModel.Era.PM
+        self.model.save()
+        self.client.force_login(self.maintainer_user)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Based on era (not powered)")
+
+    def test_powered_default_choice_follows_submitted_era_on_error(self):
+        """A redisplayed invalid form shows the default for the era just submitted."""
+        self.model.era = MachineModel.Era.SS
+        self.model.save()
+        self.client.force_login(self.maintainer_user)
+        response = self.client.post(
+            self.url, {"name": "", "era": MachineModel.Era.PM, "powered": "unknown"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Based on era (not powered)")
 
     def test_update_sets_updated_by(self):
         """Saving should set updated_by to the current user."""

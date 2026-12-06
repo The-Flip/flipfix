@@ -77,6 +77,7 @@ curl -H "Authorization: Bearer <key>" https://flipfix.example.com/api/v1/machine
         "year": 1997,
         "month": 6,
         "era": "SS",
+        "powered": true,
         "system": "WPC-95",
         "scoring": "points",
         "flipper_count": 2,
@@ -104,11 +105,20 @@ curl -H "Authorization: Bearer <key>" https://flipfix.example.com/api/v1/machine
 | `model.year`           | int/null    | Year of manufacture                             |
 | `model.month`          | int/null    | Month of manufacture (1–12)                     |
 | `model.era`            | string      | Technology era: `PM`, `EM`, `SS` (may be empty) |
+| `model.powered`        | bool        | Whether the game needs mains power (see below)  |
 | `model.system`         | string      | Electronic system, e.g. `WPC-95` (may be empty) |
 | `model.scoring`        | string      | Scoring type (may be empty)                     |
 | `model.flipper_count`  | int/null    | Number of flippers                              |
 | `model.ipdb_id`        | int/null    | Internet Pinball Database ID                    |
 | `model.pinside_rating` | float/null  | Pinside rating (0–10)                           |
+
+`model.powered` is always a boolean. It is an explicit per-model setting when a maintainer has
+made one, and otherwise derived from the era: pure-mechanical (`PM`) games are unpowered, and
+everything else is powered. When the stored era is empty, the era is inferred from `model.year`
+(1934 and earlier is `PM`, so e.g. a 1932 model with no era is `false`); only a model with neither
+an era nor a year falls back to powered. Unlike `model.era`, which is
+the raw stored value and may be empty, `model.powered` is the resolved answer; the API doesn't
+distinguish an explicit setting from the era default.
 
 Machines are ordered alphabetically by model sort name (leading articles like "The" are stripped for sorting).
 
@@ -140,6 +150,7 @@ curl -H "Authorization: Bearer <key>" https://flipfix.example.com/api/v1/machine
       "year": 1997,
       "month": 6,
       "era": "SS",
+      "powered": true,
       "system": "WPC-95",
       "scoring": "points",
       "flipper_count": 2,

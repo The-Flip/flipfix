@@ -83,6 +83,7 @@ def _serialize_machine(m: MachineInstance) -> dict:
             "year": m.model.year,
             "month": m.model.month,
             "era": m.model.era,
+            "powered": m.model.effective_powered,
             "system": m.model.system,
             "scoring": m.model.scoring,
             "flipper_count": m.model.flipper_count,

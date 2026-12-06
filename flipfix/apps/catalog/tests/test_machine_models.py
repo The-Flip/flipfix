@@ -89,6 +89,44 @@ class MachineModelEraTests(TestCase):
 
 
 @tag("models")
+class MachineModelPoweredTests(TestCase):
+    """Whether a model needs mains power, defaulting from its era."""
+
+    def test_defaults_from_stored_era(self):
+        """Only pure-mechanical games default to unpowered."""
+        cases = {
+            MachineModel.Era.PM: False,
+            MachineModel.Era.EM: True,
+            MachineModel.Era.SS: True,
+        }
+        for era, expected in cases.items():
+            with self.subTest(era=era):
+                self.assertIs(MachineModel(name="Game", era=era).effective_powered, expected)
+
+    def test_defaults_from_era_inferred_from_year(self):
+        """With no stored era, the default follows the era inferred from the year."""
+        self.assertIs(MachineModel(name="Old", year=1932).effective_powered, False)
+        self.assertIs(MachineModel(name="Newer", year=1960).effective_powered, True)
+
+    def test_assumes_powered_when_era_unknown(self):
+        """Unpowered games are rare, so an unknown era is assumed to need power."""
+        model = MachineModel(name="Mystery", era="", year=None)
+        self.assertIs(model.effective_powered, True)
+
+    def test_override_beats_era_default(self):
+        """An explicit override wins in either direction."""
+        lit_pm = MachineModel(name="Lit PM", era=MachineModel.Era.PM, powered=True)
+        self.assertIs(lit_pm.effective_powered, True)
+        unpowered_em = MachineModel(name="Odd EM", era=MachineModel.Era.EM, powered=False)
+        self.assertIs(unpowered_em.effective_powered, False)
+
+    def test_override_defaults_to_unset(self):
+        """New models follow the era until someone sets an override."""
+        model = MachineModel.objects.create(name="Fresh")
+        self.assertIsNone(model.powered)
+
+
+@tag("models")
 class MachineInstanceModelTests(TestCase):
     """Tests for the MachineInstance model."""
 
