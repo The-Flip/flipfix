@@ -114,7 +114,9 @@ curl -H "Authorization: Bearer <key>" https://flipfix.example.com/api/v1/machine
 
 `model.powered` is always a boolean. It is an explicit per-model setting when a maintainer has
 made one, and otherwise derived from the era: pure-mechanical (`PM`) games are unpowered, and
-everything else, including models with no known era, is powered. Unlike `model.era`, which is
+everything else is powered. When the stored era is empty, the era is inferred from `model.year`
+(1934 and earlier is `PM`, so e.g. a 1932 model with no era is `false`); only a model with neither
+an era nor a year falls back to powered. Unlike `model.era`, which is
 the raw stored value and may be empty, `model.powered` is the resolved answer; the API doesn't
 distinguish an explicit setting from the era default.
 

@@ -69,6 +69,17 @@ class MachineModelUpdateViewTests(SuppressRequestLogsMixin, TestCase):
         response = self.client.get(self.url)
         self.assertContains(response, "Based on era (not powered)")
 
+    def test_powered_default_choice_follows_submitted_era_on_error(self):
+        """A redisplayed invalid form shows the default for the era just submitted."""
+        self.model.era = MachineModel.Era.SS
+        self.model.save()
+        self.client.force_login(self.maintainer_user)
+        response = self.client.post(
+            self.url, {"name": "", "era": MachineModel.Era.PM, "powered": "unknown"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Based on era (not powered)")
+
     def test_update_sets_updated_by(self):
         """Saving should set updated_by to the current user."""
         self.client.force_login(self.maintainer_user)

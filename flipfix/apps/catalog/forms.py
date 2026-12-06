@@ -134,19 +134,28 @@ class MachineModelForm(StyledFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._label_powered_choices()
+        self._label_powered_choices(self.instance)
 
-    def _label_powered_choices(self) -> None:
-        """Spell out the tri-state ``powered`` override, including what the era default is.
+    def clean(self):
+        cleaned_data = super().clean()
+        # A re-rendered invalid form should describe the era just submitted, not
+        # the saved one. Fields that failed validation fall back to saved values.
+        submitted = MachineModel(
+            era=cleaned_data.get("era", self.instance.era),
+            year=cleaned_data.get("year", self.instance.year),
+        )
+        self._label_powered_choices(submitted)
+        return cleaned_data
+
+    def _label_powered_choices(self, model: MachineModel) -> None:
+        """Spell out the tri-state ``powered`` override, including what ``model``'s era default is.
 
         Django's ``NullBooleanSelect`` labels the choices Unknown/Yes/No, but
-        "unknown" here means "follow the era", not "we don't know". The default
-        shown is for the saved era; an unsaved era change isn't reflected
-        until the form is submitted.
+        "unknown" here means "follow the era", not "we don't know".
         """
-        default = "powered" if self.instance.era_powered_default else "not powered"
+        era_default = "powered" if model.era_powered_default else "not powered"
         self.fields["powered"].widget.choices = [
-            ("unknown", f"Based on era ({default})"),
+            ("unknown", f"Based on era ({era_default})"),
             ("true", "Powered"),
             ("false", "Not powered"),
         ]
