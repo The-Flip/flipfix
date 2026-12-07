@@ -98,7 +98,7 @@ make db-up      # start the local Postgres container (first run only per boot)
 make sync-prod  # dump prod (read-only) → restore locally → scrub PII
 ```
 
-Then log in at <http://localhost:8000/admin/> as `admin` / `admin` (the sync
+Then log in at <http://localhost:3547/admin/> as `admin` / `admin` (the sync
 creates/refreshes this dev superuser; override with `DEV_SUPERUSER` /
 `DEV_PASSWORD`).
 

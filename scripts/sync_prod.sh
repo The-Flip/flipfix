@@ -141,12 +141,15 @@ DATABASE_URL="$LOCAL_URL" DJANGO_SETTINGS_MODULE=flipfix.settings.dev \
   "$PYTHON" manage.py migrate --no-input
 
 # --- Ensure a login exists (all prod passwords were scrubbed) ---
+# --no-imports: the snippet imports what it needs. Without it, Django 5.2's shell
+# auto-imports every model and warns about the simple-history Historical* models,
+# which are generated at runtime and can't be imported by name.
 DEV_SUPERUSER="${DEV_SUPERUSER:-admin}"
 DEV_PASSWORD="${DEV_PASSWORD:-admin}"
 info "Ensuring dev superuser '${DEV_SUPERUSER}' exists..."
 DATABASE_URL="$LOCAL_URL" DJANGO_SETTINGS_MODULE=flipfix.settings.dev \
   DEV_SUPERUSER="$DEV_SUPERUSER" DEV_PASSWORD="$DEV_PASSWORD" \
-  "$PYTHON" manage.py shell <<'PY'
+  "$PYTHON" manage.py shell --no-imports <<'PY'
 import os
 from django.contrib.auth import get_user_model
 
@@ -167,5 +170,5 @@ PY
 
 info ""
 info "Done. Local DB '${LOCAL_DB}' now holds sanitized production data."
-info "Log in at http://localhost:8000/admin/ as '${DEV_SUPERUSER}' / '${DEV_PASSWORD}'."
+info "Log in at http://localhost:${DEV_PORT:-3547}/admin/ as '${DEV_SUPERUSER}' / '${DEV_PASSWORD}'."
 warn "Media files were not synced — image/video thumbnails will be broken locally."
