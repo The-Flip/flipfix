@@ -136,7 +136,9 @@ The public (QR code) report form accepts anonymous submissions. Two controls lim
 1. In the Cloudflare dashboard, open Turnstile and add a widget in Managed mode with
    hostname `flipfix.theflip.museum`. The site doesn't need to be proxied by Cloudflare.
 2. On the Railway web service, set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
-3. Open a machine's report form while logged out and submit a test report.
+3. Open a machine's report form while logged out and confirm the widget appears.
+4. If the emergency stop below is on, remove it and wait for the deploy to finish.
+5. Submit a test report while logged out.
 
 For local testing, use Cloudflare's
 [test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
