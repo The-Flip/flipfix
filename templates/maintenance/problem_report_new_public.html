@@ -9,6 +9,11 @@
       {% form_non_field_errors form %}
       {% form_field form.description %}
       {% media_file_input form.media_file %}
+      {% if turnstile_site_key %}
+        <div class="cf-turnstile"
+             data-sitekey="{{ turnstile_site_key }}"
+             data-size="flexible"></div>
+      {% endif %}
       <div class="form-actions">
         <button type="submit" class="btn btn--primary btn--full">Submit Report</button>
       </div>
@@ -17,4 +22,9 @@
 {% endblock %}
 {% block extra_scripts %}
   <script src="{% static 'core/file_accumulator.js' %}" defer></script>
+  {% if turnstile_site_key %}
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+            async
+            defer></script>
+  {% endif %}
 {% endblock %}

@@ -119,6 +119,32 @@ creates/refreshes this dev superuser; override with `DEV_SUPERUSER` /
 
 `make db-down` stops the container (keeps data); `make db-reset` deletes it.
 
+## Spam in public problem reports
+
+The public (QR code) report form accepts anonymous submissions. Two controls limit abuse:
+
+- **Cloudflare Turnstile** checks that visitors who aren't logged in aren't bots. It is
+  off unless both keys below are set. If Cloudflare can't give a verdict, the report is
+  accepted and an error is logged, so an outage never blocks a safety report. A wrong
+  secret key counts as "no verdict" too: look for `Turnstile could not verify` in the logs. A visitor
+  whose browser can't load the widget is asked to tell a staff member.
+- **Per-IP rate limit:** `RATE_LIMIT_REPORTS_PER_IP` (default 5) per
+  `RATE_LIMIT_WINDOW_MINUTES` (default 10). Bots that rotate addresses evade this.
+
+**Turnstile setup:**
+
+1. In the Cloudflare dashboard, open Turnstile and add a widget in Managed mode with
+   hostname `flipfix.theflip.museum`. The site doesn't need to be proxied by Cloudflare.
+2. On the Railway web service, set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+3. Open a machine's report form while logged out and submit a test report.
+
+For local testing, use Cloudflare's
+[test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
+**Emergency stop:** set `RATE_LIMIT_REPORTS_PER_IP=0` on the web service to reject every
+submission through the public form, including legitimate ones. Maintainers can still use
+the logged-in form.
+
 ## Email
 
 Invitation delivery is the only thing in Flipfix that sends email. It is

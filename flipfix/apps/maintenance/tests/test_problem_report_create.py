@@ -1,10 +1,12 @@
 """Tests for problem report creation views."""
 
+import secrets
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
-from django.test import TestCase, tag
+from django.test import TestCase, override_settings, tag
 from django.urls import reverse
 from django.utils import timezone
 
@@ -228,6 +230,69 @@ class ProblemReportCreateViewTests(TestDataMixin, TestCase):
                 source_id=report.pk,
             ).exists()
         )
+
+
+@tag("views")
+@override_settings(TURNSTILE_SITE_KEY="site-key", TURNSTILE_SECRET_KEY=secrets.token_hex(16))
+class PublicProblemReportBotCheckTests(TestDataMixin, TestCase):
+    """Anonymous reports must pass Turnstile when it is configured."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("public-problem-report-create", kwargs={"code": self.machine.asset_id})
+        patcher = patch("flipfix.apps.maintenance.views.problem_reports.turnstile.verify_token")
+        self.verify_token = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def submit(self):
+        data = {"description": "Ball stuck", "cf-turnstile-response": "token"}
+        return self.client.post(self.url, data, REMOTE_ADDR="203.0.113.42")
+
+    def test_widget_shown_to_anonymous_visitors_only(self):
+        """Signed-in people are accountable, so they skip the check."""
+        response = self.client.get(self.url)
+        self.assertContains(response, 'data-sitekey="site-key"')
+        self.assertContains(response, "https://challenges.cloudflare.com/turnstile/v0/api.js")
+        self.client.force_login(self.maintainer_user)
+        self.assertNotContains(self.client.get(self.url), "turnstile")
+
+    @override_settings(TURNSTILE_SITE_KEY="", TURNSTILE_SECRET_KEY="")
+    def test_no_check_when_not_configured(self):
+        """Without keys the form works as before."""
+        self.assertNotContains(self.client.get(self.url), "turnstile")
+        self.submit()
+        self.assertEqual(ProblemReport.objects.count(), 1)
+        self.verify_token.assert_not_called()
+
+    def test_passing_check_creates_report(self):
+        """The submitted token and visitor address are what get verified."""
+        self.verify_token.return_value = True
+        self.assertRedirects(self.submit(), self.url)
+        self.assertEqual(ProblemReport.objects.count(), 1)
+        self.verify_token.assert_called_once_with("token", "203.0.113.42")
+
+    def test_failing_check_rejects_report_and_keeps_text(self):
+        """A visitor wrongly rejected learns so and doesn't lose their words."""
+        self.verify_token.return_value = False
+        response = self.submit()
+        self.assertContains(response, "tell a staff member")
+        self.assertContains(response, "Ball stuck")
+        self.assertEqual(ProblemReport.objects.count(), 0)
+
+    def test_cloudflare_not_called_for_posts_already_rejected(self):
+        """Invalid and rate-limited posts don't cost an outbound request."""
+        self.client.post(self.url, {"description": ""}, REMOTE_ADDR="203.0.113.42")
+        with override_settings(RATE_LIMIT_REPORTS_PER_IP=0):
+            self.submit()
+        self.verify_token.assert_not_called()
+        self.assertEqual(ProblemReport.objects.count(), 0)
+
+    def test_signed_in_reporter_skips_check(self):
+        """Maintainers using a QR code are never challenged."""
+        self.client.force_login(self.maintainer_user)
+        self.submit()
+        self.assertEqual(ProblemReport.objects.count(), 1)
+        self.verify_token.assert_not_called()
 
 
 @tag("views")

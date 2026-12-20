@@ -159,6 +159,11 @@ LIST_PAGE_SIZE = 10
 RATE_LIMIT_REPORTS_PER_IP = config("RATE_LIMIT_REPORTS_PER_IP", default=5, cast=int)
 RATE_LIMIT_WINDOW_MINUTES = config("RATE_LIMIT_WINDOW_MINUTES", default=10, cast=int)
 
+# Cloudflare Turnstile bot check on public forms (see core/turnstile.py).
+# Off unless both are set.
+TURNSTILE_SITE_KEY = config("TURNSTILE_SITE_KEY", default="")
+TURNSTILE_SECRET_KEY = config("TURNSTILE_SECRET_KEY", default="")
+
 # Worker -> web service calls (see core/web_service.py). The token is shared between
 # the web and worker services; it authenticates transcoding transfers and other
 # internal endpoints, despite the historical name.
