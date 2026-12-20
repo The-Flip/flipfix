@@ -23,6 +23,8 @@ The catalog of pinball machines: Machine Models and Machine Instances.
 
 Problem Reports and Log Entries.
 
+Anonymous problem reports can be checked by Cloudflare Turnstile, an optional external service (see [`core/turnstile.py`](../flipfix/apps/core/turnstile.py) and [`docs/Operations.md`](Operations.md#spam-in-public-problem-reports)).
+
 ### `parts`
 
 Requests for replacement parts.

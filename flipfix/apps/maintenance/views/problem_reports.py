@@ -22,6 +22,7 @@ from django.views.generic import DetailView, FormView, TemplateView, UpdateView
 from flipfix.apps.accounts.models import Maintainer
 from flipfix.apps.catalog.models import Location, MachineInstance
 from flipfix.apps.catalog.view_helpers import resolve_selected_machine
+from flipfix.apps.core import turnstile
 from flipfix.apps.core.attribution import (
     resolve_maintainer_for_create,
     resolve_maintainer_for_edit,
@@ -129,7 +130,18 @@ class PublicProblemReportCreateView(FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["machine"] = self.machine
+        if self._requires_bot_check():
+            context["turnstile_site_key"] = settings.TURNSTILE_SITE_KEY
         return context
+
+    def _requires_bot_check(self) -> bool:
+        return turnstile.is_enabled() and not self.request.user.is_authenticated
+
+    def _passes_bot_check(self) -> bool:
+        if not self._requires_bot_check():
+            return True
+        token = self.request.POST.get(turnstile.RESPONSE_FIELD, "")
+        return turnstile.verify_token(token, get_real_ip(self.request))
 
     def post(self, request, *args, **kwargs):
         # Check rate limiting
@@ -146,8 +158,22 @@ class PublicProblemReportCreateView(FormView):
         ).count()
         return recent_reports < settings.RATE_LIMIT_REPORTS_PER_IP
 
-    @transaction.atomic
     def form_valid(self, form):
+        # Checked before opening a transaction: this calls Cloudflare.
+        if not self._passes_bot_check():
+            form.add_error(
+                None,
+                "We couldn't confirm you're not a robot, so your report wasn't sent. "
+                "Please add any photos again and resubmit, or tell a staff member.",
+            )
+            return self.form_invalid(form)
+
+        self._create_report(form)
+        messages.success(self.request, "Thanks! The maintenance team has been notified.")
+        return redirect("public-problem-report-create", code=self._self_url_code())
+
+    @transaction.atomic
+    def _create_report(self, form) -> None:
         report = form.save(commit=False)
         report.machine = self.machine
         report.priority = ProblemReport.Priority.UNTRIAGED
@@ -166,9 +192,6 @@ class PublicProblemReportCreateView(FormView):
                 parent=report,
                 media_model=ProblemReportMedia,
             )
-
-        messages.success(self.request, "Thanks! The maintenance team has been notified.")
-        return redirect("public-problem-report-create", code=self._self_url_code())
 
 
 class ProblemReportCreateView(FormPrefillMixin, SharedAccountMixin, FormView):

@@ -18,6 +18,10 @@ DATABASES["default"] = dj_database_url.config(  # type: ignore[assignment]
     conn_max_age=600,
 )
 
+# Never call Cloudflare from tests, even if the developer's .env has keys
+TURNSTILE_SITE_KEY = ""
+TURNSTILE_SECRET_KEY = ""
+
 # Suppress noisy Django-Q logging during tests
 Q_CLUSTER["log_level"] = "WARNING"  # type: ignore[name-defined]  # noqa: F405
 
